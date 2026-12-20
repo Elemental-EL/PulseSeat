@@ -1,0 +1,60 @@
+openapi: 3.1.0
+info:
+  title: PulseSeat API
+  version: 0.1.0
+  description: High-concurrency flash-sale event ticketing and seat reservation REST
+    contract.
+paths:
+  /api/v1/health/:
+    get:
+      operationId: api_v1_health_retrieve
+      description: Returns service operational status and the serving container hostname
+        to verify least-connections distribution across backend replicas.
+      summary: Service liveness & load-balancer replica probe
+      tags:
+      - System
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+  /health/:
+    get:
+      operationId: health_retrieve
+      description: Returns service operational status and the serving container hostname
+        to verify least-connections distribution across backend replicas.
+      summary: Service liveness & load-balancer replica probe
+      tags:
+      - System
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+components:
+  schemas:
+    HealthCheckResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+        instance:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+      required:
+      - instance
+      - service
+      - status
+      - timestamp

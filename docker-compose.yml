@@ -1,0 +1,137 @@
+name: pulseseat
+
+x-backend-common: &backend-common
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DJANGO_SETTINGS_MODULE: ${DJANGO_SETTINGS_MODULE:-config.settings.prod}
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-compose-placeholder-secret-key-change-me-50chars}
+    DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend-1,backend-2,nginx}
+    CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://localhost:3000}
+    POSTGRES_DB: ${POSTGRES_DB:-pulseseat}
+    POSTGRES_USER: ${POSTGRES_USER:-pulseseat_app}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulseseat_local_dev_password}
+    POSTGRES_HOST: ${POSTGRES_HOST:-postgres}
+    POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+    CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+    CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+    PAYMENT_GATEWAY_PROVIDER: ${PAYMENT_GATEWAY_PROVIDER:-modern_stripe}
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  networks:
+    - pulseseat_net
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: pulseseat-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pulseseat}
+      POSTGRES_USER: ${POSTGRES_USER:-pulseseat_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pulseseat_local_dev_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-partitions.sql:/docker-entrypoint-initdb.d/01-init-partitions.sql:ro
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pulseseat_app} -d ${POSTGRES_DB:-pulseseat}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - pulseseat_net
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: pulseseat-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - pulseseat_net
+    restart: unless-stopped
+
+  backend-1:
+    <<: *backend-common
+    container_name: pulseseat-backend-1
+    hostname: backend-1
+    expose:
+      - "8000"
+
+  backend-2:
+    <<: *backend-common
+    container_name: pulseseat-backend-2
+    hostname: backend-2
+    expose:
+      - "8000"
+
+  celery-worker:
+    <<: *backend-common
+    container_name: pulseseat-celery-worker
+    hostname: celery-worker
+    command: ["celery", "-A", "config", "worker", "--loglevel=info", "--concurrency=2"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost/api/v1}
+    container_name: pulseseat-frontend
+    hostname: frontend
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost/api/v1}
+      INTERNAL_API_URL: ${INTERNAL_API_URL:-http://nginx/api/v1}
+    expose:
+      - "3000"
+    depends_on:
+      - backend-1
+      - backend-2
+    networks:
+      - pulseseat_net
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: pulseseat-nginx
+    hostname: nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend-1
+      - backend-2
+      - frontend
+    networks:
+      - pulseseat_net
+    restart: unless-stopped
+
+networks:
+  pulseseat_net:
+    name: pulseseat_net
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:

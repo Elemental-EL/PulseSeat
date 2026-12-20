@@ -1,0 +1,50 @@
+-- =============================================================================
+-- PulseSeat PostgreSQL 16 Declarative Partitioning Initialization Blueprint
+-- Mounted at: /docker-entrypoint-initdb.d/01-init-partitions.sql
+--
+-- NOTE: Scaffold placeholder only. Concrete partitioned DDL will be executed
+-- via versioned Django `RunSQL` migrations in `src/infrastructure/persistence`
+-- so test, CI, and production schemas remain 100% migration-driven.
+--
+-- ARCHITECTURAL PARTITIONING STRATEGY:
+--
+-- 1. HASH Partitioning for High-Concurrency Seat Inventory (`seats`):
+--    Distributes row-level lock contention (`SELECT ... FOR UPDATE SKIP LOCKED`)
+--    and B-tree index latch contention across N physical child tables keyed by
+--    `event_id`:
+--
+--    CREATE TABLE persistence_seat (
+--        id          UUID NOT NULL,
+--        event_id    UUID NOT NULL,
+--        section     VARCHAR(16) NOT NULL,
+--        row_label   VARCHAR(16) NOT NULL,
+--        seat_number INTEGER NOT NULL,
+--        status      VARCHAR(16) NOT NULL,
+--        price_cents BIGINT NOT NULL,
+--        updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+--        PRIMARY KEY (event_id, id)  -- Partition key MUST be included in PK
+--    ) PARTITION BY HASH (event_id);
+--
+--    CREATE TABLE persistence_seat_p0 PARTITION OF persistence_seat
+--        FOR VALUES WITH (MODULUS 4, REMAINDER 0);
+--    ... (p1..p3)
+--
+-- 2. RANGE Partitioning for Append-Heavy Transactional Ledgers (`orders`):
+--    Enables O(1) partition pruning on time-bounded financial/audit queries and
+--    zero-bloat archival (`DETACH PARTITION`) for historical flash-sale events:
+--
+--    CREATE TABLE persistence_order (
+--        id             UUID NOT NULL,
+--        created_at     TIMESTAMPTZ NOT NULL,
+--        user_id        UUID NOT NULL,
+--        reservation_id UUID NOT NULL,
+--        total_cents    BIGINT NOT NULL,
+--        currency       CHAR(3) NOT NULL,
+--        PRIMARY KEY (created_at, id)
+--    ) PARTITION BY RANGE (created_at);
+--
+--    CREATE TABLE persistence_order_2026_12 PARTITION OF persistence_order
+--        FOR VALUES FROM ('2026-12-01 00:00:00+00') TO ('2027-01-01 00:00:00+00');
+-- =============================================================================
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
