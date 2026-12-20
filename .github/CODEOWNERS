@@ -1,23 +1,19 @@
-# =============================================================================
 # PulseSeat Monorepo Ownership Matrix
-# NOTE: Replace placeholder handles (@elyar, @bahar, @maedeh, @andia) with
-#       actual GitHub usernames before enabling branch protection enforcement.
-# =============================================================================
 
 # Backend Clean Architecture & Documentation
-/backend/                               @elyar
-/docs/                                  @elyar
+/backend/                               @Elemental-EL
+/docs/                                  @Elemental-EL
 
 # Frontend — Public Ticketing & Seat Reservation Zone
-/frontend/src/app/(public)/             @bahar
-/frontend/src/components/events/        @bahar
+/frontend/src/app/(public)/             @baharndr
+/frontend/src/components/events/        @baharndr
 
 # Frontend — Auth, Wallet/Orders & Admin Portal Zone
-/frontend/src/app/(portal)/             @andia
-/frontend/src/components/portal/        @andia
+/frontend/src/app/(portal)/             @andia-gholami
+/frontend/src/components/portal/        @andia-gholami
 
 # Infrastructure, Containers, Load Balancing, Observability & CI/CD
-/infra/                                 @maedeh
-/.github/                               @maedeh
-/docker-compose*.yml                    @maedeh
-/**/Dockerfile                          @maedeh
+/infra/                                 @Iamadi16
+/.github/                               @Iamadi16
+/docker-compose*.yml                    @Iamadi16
+/**/Dockerfile                          @Iamadi16
