@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from src.composition.container import ApplicationContainer, build_container
+from src.infrastructure.cache.redis_adapters import InMemoryLockManager, RedisLockManager
 
 BACKEND_DIR: Path = Path(__file__).resolve().parents[2]
 DOMAIN_DIR: Path = BACKEND_DIR / "src" / "domain"
@@ -17,11 +18,13 @@ FORBIDDEN_FRAMEWORK_ROOTS: frozenset[str] = frozenset(
     {
         "django",
         "rest_framework",
+        "rest_framework_simplejwt",
         "celery",
         "redis",
         "psycopg",
         "psycopg2",
         "drf_spectacular",
+        "structlog",
     }
 )
 
@@ -135,6 +138,7 @@ def test_application_layer_depends_only_on_domain_and_stdlib() -> None:
         ("import django\n", "django"),
         ("from django.db import models\n", "django.db"),
         ("from rest_framework.views import APIView\n", "rest_framework.views"),
+        ("from rest_framework_simplejwt.tokens import RefreshToken\n", "rest_framework_simplejwt"),
         ("import celery\n", "celery"),
         ("from redis.asyncio import Redis\n", "redis.asyncio"),
         ("import psycopg.rows\n", "psycopg.rows"),
@@ -157,21 +161,14 @@ def test_ast_scanner_detects_prohibited_imports(snippet: str, expected_fragment:
 
 
 def test_composition_root_wires_concrete_adapters_cleanly() -> None:
-    """Verify explicit Composition Root constructs the immutable container and fails fast."""
-    container = build_container(
-        redis_url="redis://localhost:6379/0",
-        payment_provider="modern_stripe",
-    )
-    assert isinstance(container, ApplicationContainer)
+    """Verify explicit Composition Root constructs immutable container for both lock backends."""
+    in_mem_container = build_container(use_in_memory_locks=True)
+    assert isinstance(in_mem_container, ApplicationContainer)
+    assert isinstance(in_mem_container.lock_manager, InMemoryLockManager)
 
-    legacy_container = build_container(
+    redis_container = build_container(
+        use_in_memory_locks=False,
         redis_url="redis://localhost:6379/0",
-        payment_provider="legacy_soap",
     )
-    assert isinstance(legacy_container, ApplicationContainer)
-
-    with pytest.raises(ValueError, match="Unsupported payment gateway provider"):
-        build_container(
-            redis_url="redis://localhost:6379/0",
-            payment_provider="unknown_gateway",
-        )
+    assert isinstance(redis_container, ApplicationContainer)
+    assert isinstance(redis_container.lock_manager, RedisLockManager)

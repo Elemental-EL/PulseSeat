@@ -4,6 +4,170 @@
  */
 
 export interface paths {
+    "/api/v1/auth/login/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Obtain JWT access and refresh tokens
+         * @description Authenticate username/password and return JWT access + refresh tokens.
+         */
+        post: operations["auth_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get current authenticated user profile
+         * @description Return the authenticated user's profile.
+         */
+        get: operations["auth_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh JWT access token
+         * @description Exchange a valid refresh token for a fresh access token.
+         */
+        post: operations["auth_refresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a new PulseSeat account
+         * @description Register a CUSTOMER or ORGANIZER user and return JWT tokens.
+         */
+        post: operations["auth_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List published events with seat availability counts
+         * @description List published events (public) or create a new event with seats (ORGANIZER/ADMIN).
+         */
+        get: operations["events_list"];
+        put?: never;
+        /**
+         * Create an event with bulk seat inventory (ORGANIZER/ADMIN only)
+         * @description List published events (public) or create a new event with seats (ORGANIZER/ADMIN).
+         */
+        post: operations["events_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{event_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get event details and availability summary
+         * @description Fetch public details and availability summary for a single event.
+         */
+        get: operations["events_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{event_id}/reservations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place a concurrency-safe temporary hold on a seat
+         * @description Reserve (temporarily hold) an available seat under distributed locking.
+         */
+        post: operations["events_reservations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events/{event_id}/seats/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get sorted seat map for an event
+         * @description Fetch public seat map for an event sorted by section, row, and number.
+         */
+        get: operations["events_seats_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/": {
         parameters: {
             query?: never;
@@ -16,6 +180,46 @@ export interface paths {
          * @description Returns service operational status and the serving container hostname to verify least-connections distribution across backend replicas.
          */
         get: operations["api_v1_health_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/{reservation_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel an active seat reservation and release the seat
+         * @description Cancel an active reservation owned by the caller (or admin) and release the seat.
+         */
+        delete: operations["reservations_cancel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reservations/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List authenticated user's seat reservations
+         * @description List all reservations owned by the authenticated user.
+         */
+        get: operations["reservations_me_list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -48,6 +252,77 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description JWT access/refresh pair paired with the authenticated user profile. */
+        AuthTokensResponse: {
+            readonly user: components["schemas"]["UserProfile"];
+            readonly access: string;
+            readonly refresh: string;
+        };
+        /** @description Inbound payload for creating an event with bulk seat inventory. */
+        CreateEventRequestRequest: {
+            title: string;
+            /** @default  */
+            description: string;
+            venue: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            sale_starts_at: string;
+            tiers: components["schemas"]["SeatTierSpecRequest"][];
+            /** @default PUBLISHED */
+            status: components["schemas"]["CreateEventRequestStatusEnum"];
+        };
+        /**
+         * @description * `PUBLISHED` - PUBLISHED
+         *     * `DRAFT` - DRAFT
+         * @enum {string}
+         */
+        CreateEventRequestStatusEnum: "PUBLISHED" | "DRAFT";
+        /** @description Inbound payload identifying the seat to hold. */
+        CreateReservationRequestRequest: {
+            /** Format: uuid */
+            seat_id: string;
+        };
+        /** @description Schema serializer for structured error details. */
+        ErrorDetail: {
+            readonly code: string;
+            readonly message: string;
+        };
+        /** @description Schema serializer for the uniform API error envelope. */
+        ErrorEnvelope: {
+            readonly error: components["schemas"]["ErrorDetail"];
+        };
+        /** @description Event summary accompanied by its sorted seat inventory. */
+        EventSeatMapResponse: {
+            readonly event: components["schemas"]["EventSummary"];
+            readonly seats: components["schemas"]["SeatItem"][];
+        };
+        /** @description Event metadata paired with total and available seat counts. */
+        EventSummary: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly description: string;
+            readonly venue: string;
+            /** Format: date-time */
+            readonly starts_at: string;
+            /** Format: date-time */
+            readonly sale_starts_at: string;
+            readonly organizer_id: number;
+            readonly status: components["schemas"]["EventSummaryStatusEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly total_seats: number;
+            readonly available_seats: number;
+        };
+        /**
+         * @description * `DRAFT` - DRAFT
+         *     * `PUBLISHED` - PUBLISHED
+         *     * `SOLD_OUT` - SOLD_OUT
+         *     * `CANCELLED` - CANCELLED
+         * @enum {string}
+         */
+        EventSummaryStatusEnum: "DRAFT" | "PUBLISHED" | "SOLD_OUT" | "CANCELLED";
         HealthCheckResponse: {
             status: string;
             service: string;
@@ -55,6 +330,110 @@ export interface components {
             /** Format: date-time */
             timestamp: string;
         };
+        /** @description Inbound credentials for JWT login. */
+        LoginRequestRequest: {
+            username: string;
+            password: string;
+        };
+        /** @description Paginated response wrapper for event listings. */
+        PaginatedEventList: {
+            readonly count: number;
+            /** Format: uri */
+            readonly next: string | null;
+            /** Format: uri */
+            readonly previous: string | null;
+            readonly results: components["schemas"]["EventSummary"][];
+        };
+        /** @description Inbound payload for public account registration (CUSTOMER or ORGANIZER only). */
+        RegisterRequestRequest: {
+            username: string;
+            /** Format: email */
+            email: string;
+            password: string;
+            /** @default CUSTOMER */
+            role: components["schemas"]["RegisterRequestRoleEnum"];
+        };
+        /**
+         * @description * `CUSTOMER` - Customer
+         *     * `ORGANIZER` - Organizer
+         * @enum {string}
+         */
+        RegisterRequestRoleEnum: "CUSTOMER" | "ORGANIZER";
+        /** @description Serialized seat reservation hold. */
+        ReservationResponse: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly event_id: string;
+            /** Format: uuid */
+            readonly seat_id: string;
+            readonly user_id: number;
+            readonly status: components["schemas"]["ReservationResponseStatusEnum"];
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `ACTIVE` - ACTIVE
+         *     * `CONFIRMED` - CONFIRMED
+         *     * `EXPIRED` - EXPIRED
+         *     * `CANCELLED` - CANCELLED
+         * @enum {string}
+         */
+        ReservationResponseStatusEnum: "ACTIVE" | "CONFIRMED" | "EXPIRED" | "CANCELLED";
+        /** @description Single seat entry within an event seat map. */
+        SeatItem: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly section: string;
+            readonly row: string;
+            readonly number: number;
+            readonly price_cents: number;
+            readonly currency: string;
+            readonly status: components["schemas"]["SeatItemStatusEnum"];
+        };
+        /**
+         * @description * `AVAILABLE` - AVAILABLE
+         *     * `HELD` - HELD
+         *     * `CONFIRMED` - CONFIRMED
+         *     * `REFUNDED` - REFUNDED
+         * @enum {string}
+         */
+        SeatItemStatusEnum: "AVAILABLE" | "HELD" | "CONFIRMED" | "REFUNDED";
+        /** @description Inbound pricing tier spec for generating venue seats. */
+        SeatTierSpecRequest: {
+            section: string;
+            rows: string[];
+            seats_per_row: number;
+            price_cents: number;
+            /** @default USD */
+            currency: string;
+        };
+        /** @description Inbound refresh token payload. */
+        TokenRefreshRequestRequest: {
+            refresh: string;
+        };
+        /** @description Newly issued short-lived JWT access token. */
+        TokenRefreshResponse: {
+            readonly access: string;
+        };
+        /** @description Public profile fields for an authenticated PulseSeat user. */
+        UserProfile: {
+            readonly id: number;
+            readonly username: string;
+            /** Format: email */
+            readonly email: string;
+            readonly role: components["schemas"]["UserProfileRoleEnum"];
+        };
+        /**
+         * @description * `CUSTOMER` - Customer
+         *     * `ORGANIZER` - Organizer
+         *     * `ADMIN` - Admin
+         * @enum {string}
+         */
+        UserProfileRoleEnum: "CUSTOMER" | "ORGANIZER" | "ADMIN";
     };
     responses: never;
     parameters: never;
@@ -64,6 +443,326 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    auth_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokensResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    auth_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfile"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    auth_refresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenRefreshRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenRefreshResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    auth_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthTokensResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    events_list: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEventList"];
+                };
+            };
+        };
+    };
+    events_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEventRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventSummary"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    events_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventSummary"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    events_reservations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReservationRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    events_seats_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventSeatMapResponse"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     api_v1_health_retrieve: {
         parameters: {
             query?: never;
@@ -79,6 +778,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthCheckResponse"];
+                };
+            };
+        };
+    };
+    reservations_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reservation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    reservations_me_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationResponse"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -38,9 +39,12 @@ INSTALLED_APPS: list[str] = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt",
     "drf_spectacular",
     "src.infrastructure.persistence",
 ]
+
+AUTH_USER_MODEL = "persistence.User"
 
 MIDDLEWARE: list[str] = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
@@ -120,6 +124,9 @@ CORS_ALLOWED_ORIGINS: list[str] = _split_csv_env(
 
 REST_FRAMEWORK: dict[str, Any] = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ],
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
@@ -129,6 +136,22 @@ REST_FRAMEWORK: dict[str, Any] = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "EXCEPTION_HANDLER": "src.presentation.api.v1.exceptions.custom_exception_handler",
+}
+
+SIMPLE_JWT: dict[str, Any] = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": False,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+SEAT_HOLD_TTL_SECONDS: int = int(os.environ.get("SEAT_HOLD_TTL_SECONDS", "600"))
+SEAT_LOCK_TTL_SECONDS: int = int(os.environ.get("SEAT_LOCK_TTL_SECONDS", "10"))
+USE_IN_MEMORY_LOCKS: bool = os.environ.get("USE_IN_MEMORY_LOCKS", "false").lower() in {
+    "1",
+    "true",
+    "yes",
 }
 
 SPECTACULAR_SETTINGS: dict[str, Any] = {

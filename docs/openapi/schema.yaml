@@ -5,6 +5,307 @@ info:
   description: High-concurrency flash-sale event ticketing and seat reservation REST
     contract.
 paths:
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login
+      description: Authenticate username/password and return JWT access + refresh
+        tokens.
+      summary: Obtain JWT access and refresh tokens
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokensResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me
+      description: Return the authenticated user's profile.
+      summary: Get current authenticated user profile
+      tags:
+      - Auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/refresh/:
+    post:
+      operationId: auth_refresh
+      description: Exchange a valid refresh token for a fresh access token.
+      summary: Refresh JWT access token
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefreshResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register
+      description: Register a CUSTOMER or ORGANIZER user and return JWT tokens.
+      summary: Register a new PulseSeat account
+      tags:
+      - Auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokensResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/events/:
+    get:
+      operationId: events_list
+      description: List published events (public) or create a new event with seats
+        (ORGANIZER/ADMIN).
+      summary: List published events with seat availability counts
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      tags:
+      - Events
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventList'
+          description: ''
+    post:
+      operationId: events_create
+      description: List published events (public) or create a new event with seats
+        (ORGANIZER/ADMIN).
+      summary: Create an event with bulk seat inventory (ORGANIZER/ADMIN only)
+      tags:
+      - Events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/events/{event_id}/:
+    get:
+      operationId: events_retrieve
+      description: Fetch public details and availability summary for a single event.
+      summary: Get event details and availability summary
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Events
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSummary'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/events/{event_id}/reservations/:
+    post:
+      operationId: events_reservations_create
+      description: Reserve (temporarily hold) an available seat under distributed
+        locking.
+      summary: Place a concurrency-safe temporary hold on a seat
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reservations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateReservationRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/events/{event_id}/seats/:
+    get:
+      operationId: events_seats_retrieve
+      description: Fetch public seat map for an event sorted by section, row, and
+        number.
+      summary: Get sorted seat map for an event
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Events
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventSeatMapResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/health/:
     get:
       operationId: api_v1_health_retrieve
@@ -21,6 +322,78 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HealthCheckResponse'
+          description: ''
+  /api/v1/reservations/{reservation_id}/:
+    delete:
+      operationId: reservations_cancel
+      description: Cancel an active reservation owned by the caller (or admin) and
+        release the seat.
+      summary: Cancel an active seat reservation and release the seat
+      parameters:
+      - in: path
+        name: reservation_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reservations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/reservations/me/:
+    get:
+      operationId: reservations_me_list
+      description: List all reservations owned by the authenticated user.
+      summary: List authenticated user's seat reservations
+      tags:
+      - Reservations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReservationResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
           description: ''
   /health/:
     get:
@@ -41,6 +414,181 @@ paths:
           description: ''
 components:
   schemas:
+    AuthTokensResponse:
+      type: object
+      description: JWT access/refresh pair paired with the authenticated user profile.
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserProfile'
+          readOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+      - user
+    CreateEventRequestRequest:
+      type: object
+      description: Inbound payload for creating an event with bulk seat inventory.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          default: ''
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+        starts_at:
+          type: string
+          format: date-time
+        sale_starts_at:
+          type: string
+          format: date-time
+        tiers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeatTierSpecRequest'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CreateEventRequestStatusEnum'
+          default: PUBLISHED
+      required:
+      - sale_starts_at
+      - starts_at
+      - tiers
+      - title
+      - venue
+    CreateEventRequestStatusEnum:
+      enum:
+      - PUBLISHED
+      - DRAFT
+      type: string
+      description: |-
+        * `PUBLISHED` - PUBLISHED
+        * `DRAFT` - DRAFT
+    CreateReservationRequestRequest:
+      type: object
+      description: Inbound payload identifying the seat to hold.
+      properties:
+        seat_id:
+          type: string
+          format: uuid
+      required:
+      - seat_id
+    ErrorDetail:
+      type: object
+      description: Schema serializer for structured error details.
+      properties:
+        code:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - message
+    ErrorEnvelope:
+      type: object
+      description: Schema serializer for the uniform API error envelope.
+      properties:
+        error:
+          allOf:
+          - $ref: '#/components/schemas/ErrorDetail'
+          readOnly: true
+      required:
+      - error
+    EventSeatMapResponse:
+      type: object
+      description: Event summary accompanied by its sorted seat inventory.
+      properties:
+        event:
+          allOf:
+          - $ref: '#/components/schemas/EventSummary'
+          readOnly: true
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeatItem'
+          readOnly: true
+      required:
+      - event
+      - seats
+    EventSummary:
+      type: object
+      description: Event metadata paired with total and available seat counts.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        venue:
+          type: string
+          readOnly: true
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        sale_starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        organizer_id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/EventSummaryStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        total_seats:
+          type: integer
+          readOnly: true
+        available_seats:
+          type: integer
+          readOnly: true
+      required:
+      - available_seats
+      - created_at
+      - description
+      - id
+      - organizer_id
+      - sale_starts_at
+      - starts_at
+      - status
+      - title
+      - total_seats
+      - venue
+    EventSummaryStatusEnum:
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - SOLD_OUT
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - DRAFT
+        * `PUBLISHED` - PUBLISHED
+        * `SOLD_OUT` - SOLD_OUT
+        * `CANCELLED` - CANCELLED
     HealthCheckResponse:
       type: object
       properties:
@@ -58,3 +606,272 @@ components:
       - service
       - status
       - timestamp
+    LoginRequestRequest:
+      type: object
+      description: Inbound credentials for JWT login.
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - password
+      - username
+    PaginatedEventList:
+      type: object
+      description: Paginated response wrapper for event listings.
+      properties:
+        count:
+          type: integer
+          readOnly: true
+        next:
+          type:
+          - string
+          - 'null'
+          format: uri
+          readOnly: true
+        previous:
+          type:
+          - string
+          - 'null'
+          format: uri
+          readOnly: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventSummary'
+          readOnly: true
+      required:
+      - count
+      - next
+      - previous
+      - results
+    RegisterRequestRequest:
+      type: object
+      description: Inbound payload for public account registration (CUSTOMER or ORGANIZER
+        only).
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+          maxLength: 128
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RegisterRequestRoleEnum'
+          default: CUSTOMER
+      required:
+      - email
+      - password
+      - username
+    RegisterRequestRoleEnum:
+      enum:
+      - CUSTOMER
+      - ORGANIZER
+      type: string
+      description: |-
+        * `CUSTOMER` - Customer
+        * `ORGANIZER` - Organizer
+    ReservationResponse:
+      type: object
+      description: Serialized seat reservation hold.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_id:
+          type: string
+          format: uuid
+          readOnly: true
+        seat_id:
+          type: string
+          format: uuid
+          readOnly: true
+        user_id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReservationResponseStatusEnum'
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event_id
+      - expires_at
+      - id
+      - seat_id
+      - status
+      - user_id
+    ReservationResponseStatusEnum:
+      enum:
+      - ACTIVE
+      - CONFIRMED
+      - EXPIRED
+      - CANCELLED
+      type: string
+      description: |-
+        * `ACTIVE` - ACTIVE
+        * `CONFIRMED` - CONFIRMED
+        * `EXPIRED` - EXPIRED
+        * `CANCELLED` - CANCELLED
+    SeatItem:
+      type: object
+      description: Single seat entry within an event seat map.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        section:
+          type: string
+          readOnly: true
+        row:
+          type: string
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        price_cents:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SeatItemStatusEnum'
+          readOnly: true
+      required:
+      - code
+      - currency
+      - id
+      - number
+      - price_cents
+      - row
+      - section
+      - status
+    SeatItemStatusEnum:
+      enum:
+      - AVAILABLE
+      - HELD
+      - CONFIRMED
+      - REFUNDED
+      type: string
+      description: |-
+        * `AVAILABLE` - AVAILABLE
+        * `HELD` - HELD
+        * `CONFIRMED` - CONFIRMED
+        * `REFUNDED` - REFUNDED
+    SeatTierSpecRequest:
+      type: object
+      description: Inbound pricing tier spec for generating venue seats.
+      properties:
+        section:
+          type: string
+          minLength: 1
+          maxLength: 16
+        rows:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 16
+        seats_per_row:
+          type: integer
+          maximum: 500
+          minimum: 1
+        price_cents:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          minLength: 3
+          default: USD
+          maxLength: 3
+      required:
+      - price_cents
+      - rows
+      - seats_per_row
+      - section
+    TokenRefreshRequestRequest:
+      type: object
+      description: Inbound refresh token payload.
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    TokenRefreshResponse:
+      type: object
+      description: Newly issued short-lived JWT access token.
+      properties:
+        access:
+          type: string
+          readOnly: true
+      required:
+      - access
+    UserProfile:
+      type: object
+      description: Public profile fields for an authenticated PulseSeat user.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/UserProfileRoleEnum'
+          readOnly: true
+      required:
+      - email
+      - id
+      - role
+      - username
+    UserProfileRoleEnum:
+      enum:
+      - CUSTOMER
+      - ORGANIZER
+      - ADMIN
+      type: string
+      description: |-
+        * `CUSTOMER` - Customer
+        * `ORGANIZER` - Organizer
+        * `ADMIN` - Admin
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

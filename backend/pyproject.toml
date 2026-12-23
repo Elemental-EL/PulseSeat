@@ -28,6 +28,8 @@ known-first-party = ["config", "src"]
 
 [tool.ruff.lint.per-file-ignores]
 "config/settings/*.py" = ["F403", "F405"]
+"src/infrastructure/persistence/migrations/*.py" = ["E501", "I001", "RUF012"]
+"src/infrastructure/persistence/models.py" = ["RUF012"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -52,6 +54,7 @@ module = [
     "django_prometheus.*",
     "drf_spectacular.*",
     "locust.*",
+    "rest_framework_simplejwt.*",
 ]
 ignore_missing_imports = true
 
