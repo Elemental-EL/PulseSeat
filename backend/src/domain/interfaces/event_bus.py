@@ -1,22 +1,13 @@
-"""GoF Observer / Domain EventBus port."""
+"""GoF Observer / Domain EventBus ports."""
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from datetime import datetime
-from uuid import UUID
+
+from src.domain.events import DomainEvent
 
 
-@dataclass(frozen=True, slots=True)
-class DomainEvent:
-    """Base immutable domain event record."""
-
-    event_id: UUID
-    occurred_at: datetime
-
-
-class DomainEventSubscriber(ABC):
+class EventHandler(ABC):
     """Observer contract reacting to published domain events."""
 
     @abstractmethod
@@ -25,8 +16,12 @@ class DomainEventSubscriber(ABC):
 
 
 class EventBus(ABC):
-    """Abstract publisher port decoupling domain/use-cases from async brokers."""
+    """Publisher port decoupling use cases from concrete observers/brokers."""
+
+    @abstractmethod
+    def subscribe(self, event_type: type[DomainEvent], handler: EventHandler) -> None:
+        """Register an observer handler for a domain event class."""
 
     @abstractmethod
     def publish(self, event: DomainEvent) -> None:
-        """Publish a domain event to registered subscribers / async workers."""
+        """Publish a domain event to all subscribed handlers matching its type."""

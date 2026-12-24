@@ -1,10 +1,11 @@
-"""Redis distributed locking and GoF Proxy caching adapters."""
+"""Redis and in-memory distributed locking adapters."""
 
 from __future__ import annotations
 
 from src.infrastructure.cache.redis_adapters import (
-    CachingSeatRepositoryProxy,
-    RedisDistributedLockManager,
+    RELEASE_LUA_SCRIPT,
+    InMemoryLockManager,
+    RedisLockManager,
 )
 
-__all__ = ["CachingSeatRepositoryProxy", "RedisDistributedLockManager"]
+__all__ = ["RELEASE_LUA_SCRIPT", "InMemoryLockManager", "RedisLockManager"]
