@@ -84,6 +84,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check out an active seat reservation (requires Idempotency-Key header)
+         * @description Idempotent checkout converting an active seat hold into a paid order.
+         */
+        post: operations["checkout_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/events/": {
         parameters: {
             query?: never;
@@ -188,6 +208,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/orders/{order_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get order and ticket details by ID (owner or admin)
+         * @description Retrieve a single order enforcing strict BOLA/IDOR ownership checks.
+         */
+        get: operations["orders_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{order_id}/refund/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refund a paid ticket order (owner or admin)
+         * @description Refund a PAID order owned by the caller (or admin).
+         */
+        post: operations["orders_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/me/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List authenticated user's ticket orders
+         * @description List orders belonging to the authenticated user.
+         */
+        get: operations["orders_me_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizer/events/{event_id}/analytics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get organizer analytics for an event (owning organizer or admin)
+         * @description Expose revenue and seat inventory analytics to owning organizer or ADMIN.
+         */
+        get: operations["organizer_event_analytics_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reservations/{reservation_id}/": {
         parameters: {
             query?: never;
@@ -258,6 +358,12 @@ export interface components {
             readonly access: string;
             readonly refresh: string;
         };
+        /** @description Inbound payload for checking out an active seat reservation. */
+        CheckoutRequestRequest: {
+            /** Format: uuid */
+            reservation_id: string;
+            payment_provider: components["schemas"]["PaymentProviderEnum"];
+        };
         /** @description Inbound payload for creating an event with bulk seat inventory. */
         CreateEventRequestRequest: {
             title: string;
@@ -292,11 +398,36 @@ export interface components {
         ErrorEnvelope: {
             readonly error: components["schemas"]["ErrorDetail"];
         };
+        /** @description Inventory breakdown, order totals, gross revenue, and conversion rate. */
+        EventAnalyticsResponse: {
+            /** Format: uuid */
+            readonly event_id: string;
+            readonly title: string;
+            readonly total_seats: number;
+            readonly available_seats: number;
+            readonly held_seats: number;
+            readonly confirmed_seats: number;
+            readonly refunded_seats: number;
+            readonly paid_orders_count: number;
+            readonly refunded_orders_count: number;
+            readonly gross_revenue_cents: number;
+            readonly currency: string;
+            /** Format: double */
+            readonly conversion_rate_percent: number;
+        };
         /** @description Event summary accompanied by its sorted seat inventory. */
         EventSeatMapResponse: {
             readonly event: components["schemas"]["EventSummary"];
             readonly seats: components["schemas"]["SeatItem"][];
         };
+        /**
+         * @description * `DRAFT` - DRAFT
+         *     * `PUBLISHED` - PUBLISHED
+         *     * `SOLD_OUT` - SOLD_OUT
+         *     * `CANCELLED` - CANCELLED
+         * @enum {string}
+         */
+        EventStatusEnum: "DRAFT" | "PUBLISHED" | "SOLD_OUT" | "CANCELLED";
         /** @description Event metadata paired with total and available seat counts. */
         EventSummary: {
             /** Format: uuid */
@@ -309,20 +440,12 @@ export interface components {
             /** Format: date-time */
             readonly sale_starts_at: string;
             readonly organizer_id: number;
-            readonly status: components["schemas"]["EventSummaryStatusEnum"];
+            readonly status: components["schemas"]["EventStatusEnum"];
             /** Format: date-time */
             readonly created_at: string;
             readonly total_seats: number;
             readonly available_seats: number;
         };
-        /**
-         * @description * `DRAFT` - DRAFT
-         *     * `PUBLISHED` - PUBLISHED
-         *     * `SOLD_OUT` - SOLD_OUT
-         *     * `CANCELLED` - CANCELLED
-         * @enum {string}
-         */
-        EventSummaryStatusEnum: "DRAFT" | "PUBLISHED" | "SOLD_OUT" | "CANCELLED";
         HealthCheckResponse: {
             status: string;
             service: string;
@@ -335,6 +458,37 @@ export interface components {
             username: string;
             password: string;
         };
+        /** @description Serialized ticket order and verifiable QR ticket code. */
+        OrderResponse: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly reservation_id: string;
+            /** Format: uuid */
+            readonly event_id: string;
+            /** Format: uuid */
+            readonly seat_id: string;
+            readonly user_id: number;
+            readonly amount_cents: number;
+            readonly currency: string;
+            readonly provider: components["schemas"]["PaymentProviderEnum"];
+            readonly status: components["schemas"]["OrderStatusEnum"];
+            readonly transaction_id: string | null;
+            readonly ticket_code: string | null;
+            readonly idempotency_key: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `PENDING` - PENDING
+         *     * `PAID` - PAID
+         *     * `FAILED` - FAILED
+         *     * `REFUNDED` - REFUNDED
+         * @enum {string}
+         */
+        OrderStatusEnum: "PENDING" | "PAID" | "FAILED" | "REFUNDED";
         /** @description Paginated response wrapper for event listings. */
         PaginatedEventList: {
             readonly count: number;
@@ -344,6 +498,13 @@ export interface components {
             readonly previous: string | null;
             readonly results: components["schemas"]["EventSummary"][];
         };
+        /**
+         * @description * `modern_card` - modern_card
+         *     * `wallet` - wallet
+         *     * `legacy_bank` - legacy_bank
+         * @enum {string}
+         */
+        PaymentProviderEnum: "modern_card" | "wallet" | "legacy_bank";
         /** @description Inbound payload for public account registration (CUSTOMER or ORGANIZER only). */
         RegisterRequestRequest: {
             username: string;
@@ -368,7 +529,7 @@ export interface components {
             /** Format: uuid */
             readonly seat_id: string;
             readonly user_id: number;
-            readonly status: components["schemas"]["ReservationResponseStatusEnum"];
+            readonly status: components["schemas"]["ReservationStatusEnum"];
             /** Format: date-time */
             readonly expires_at: string;
             /** Format: date-time */
@@ -381,7 +542,7 @@ export interface components {
          *     * `CANCELLED` - CANCELLED
          * @enum {string}
          */
-        ReservationResponseStatusEnum: "ACTIVE" | "CONFIRMED" | "EXPIRED" | "CANCELLED";
+        ReservationStatusEnum: "ACTIVE" | "CONFIRMED" | "EXPIRED" | "CANCELLED";
         /** @description Single seat entry within an event seat map. */
         SeatItem: {
             /** Format: uuid */
@@ -392,7 +553,7 @@ export interface components {
             readonly number: number;
             readonly price_cents: number;
             readonly currency: string;
-            readonly status: components["schemas"]["SeatItemStatusEnum"];
+            readonly status: components["schemas"]["SeatStatusEnum"];
         };
         /**
          * @description * `AVAILABLE` - AVAILABLE
@@ -401,7 +562,7 @@ export interface components {
          *     * `REFUNDED` - REFUNDED
          * @enum {string}
          */
-        SeatItemStatusEnum: "AVAILABLE" | "HELD" | "CONFIRMED" | "REFUNDED";
+        SeatStatusEnum: "AVAILABLE" | "HELD" | "CONFIRMED" | "REFUNDED";
         /** @description Inbound pricing tier spec for generating venue seats. */
         SeatTierSpecRequest: {
             section: string;
@@ -570,6 +731,88 @@ export interface operations {
                 };
             };
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    checkout_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Unique client-generated key (1-128 chars) preventing duplicate charges. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckoutRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -778,6 +1021,184 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthCheckResponse"];
+                };
+            };
+        };
+    };
+    orders_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    orders_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            402: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    orders_me_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderResponse"][];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    organizer_event_analytics_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventAnalyticsResponse"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
         };

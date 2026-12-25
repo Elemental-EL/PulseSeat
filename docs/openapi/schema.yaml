@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: PulseSeat API
-  version: 0.1.0
+  version: 0.2.0
   description: High-concurrency flash-sale event ticketing and seat reservation REST
     contract.
 paths:
@@ -119,6 +119,79 @@ paths:
                 $ref: '#/components/schemas/AuthTokensResponse'
           description: ''
         '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/checkout/:
+    post:
+      operationId: checkout_create
+      description: Idempotent checkout converting an active seat hold into a paid
+        order.
+      summary: Check out an active seat reservation (requires Idempotency-Key header)
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        description: Unique client-generated key (1-128 chars) preventing duplicate
+          charges.
+        required: true
+      tags:
+      - Checkout & Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -323,6 +396,166 @@ paths:
               schema:
                 $ref: '#/components/schemas/HealthCheckResponse'
           description: ''
+  /api/v1/orders/{order_id}/:
+    get:
+      operationId: orders_retrieve
+      description: Retrieve a single order enforcing strict BOLA/IDOR ownership checks.
+      summary: Get order and ticket details by ID (owner or admin)
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Checkout & Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/orders/{order_id}/refund/:
+    post:
+      operationId: orders_refund
+      description: Refund a PAID order owned by the caller (or admin).
+      summary: Refund a paid ticket order (owner or admin)
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Checkout & Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '402':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/orders/me/:
+    get:
+      operationId: orders_me_list
+      description: List orders belonging to the authenticated user.
+      summary: List authenticated user's ticket orders
+      tags:
+      - Checkout & Orders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+  /api/v1/organizer/events/{event_id}/analytics/:
+    get:
+      operationId: organizer_event_analytics_retrieve
+      description: Expose revenue and seat inventory analytics to owning organizer
+        or ADMIN.
+      summary: Get organizer analytics for an event (owning organizer or admin)
+      parameters:
+      - in: path
+        name: event_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Organizer
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventAnalyticsResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+          description: ''
   /api/v1/reservations/{reservation_id}/:
     delete:
       operationId: reservations_cancel
@@ -432,6 +665,18 @@ components:
       - access
       - refresh
       - user
+    CheckoutRequestRequest:
+      type: object
+      description: Inbound payload for checking out an active seat reservation.
+      properties:
+        reservation_id:
+          type: string
+          format: uuid
+        payment_provider:
+          $ref: '#/components/schemas/PaymentProviderEnum'
+      required:
+      - payment_provider
+      - reservation_id
     CreateEventRequestRequest:
       type: object
       description: Inbound payload for creating an event with bulk seat inventory.
@@ -507,6 +752,62 @@ components:
           readOnly: true
       required:
       - error
+    EventAnalyticsResponse:
+      type: object
+      description: Inventory breakdown, order totals, gross revenue, and conversion
+        rate.
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        total_seats:
+          type: integer
+          readOnly: true
+        available_seats:
+          type: integer
+          readOnly: true
+        held_seats:
+          type: integer
+          readOnly: true
+        confirmed_seats:
+          type: integer
+          readOnly: true
+        refunded_seats:
+          type: integer
+          readOnly: true
+        paid_orders_count:
+          type: integer
+          readOnly: true
+        refunded_orders_count:
+          type: integer
+          readOnly: true
+        gross_revenue_cents:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        conversion_rate_percent:
+          type: number
+          format: double
+          readOnly: true
+      required:
+      - available_seats
+      - confirmed_seats
+      - conversion_rate_percent
+      - currency
+      - event_id
+      - gross_revenue_cents
+      - held_seats
+      - paid_orders_count
+      - refunded_orders_count
+      - refunded_seats
+      - title
+      - total_seats
     EventSeatMapResponse:
       type: object
       description: Event summary accompanied by its sorted seat inventory.
@@ -523,6 +824,18 @@ components:
       required:
       - event
       - seats
+    EventStatusEnum:
+      enum:
+      - DRAFT
+      - PUBLISHED
+      - SOLD_OUT
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - DRAFT
+        * `PUBLISHED` - PUBLISHED
+        * `SOLD_OUT` - SOLD_OUT
+        * `CANCELLED` - CANCELLED
     EventSummary:
       type: object
       description: Event metadata paired with total and available seat counts.
@@ -553,7 +866,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/EventSummaryStatusEnum'
+          - $ref: '#/components/schemas/EventStatusEnum'
           readOnly: true
         created_at:
           type: string
@@ -577,18 +890,6 @@ components:
       - title
       - total_seats
       - venue
-    EventSummaryStatusEnum:
-      enum:
-      - DRAFT
-      - PUBLISHED
-      - SOLD_OUT
-      - CANCELLED
-      type: string
-      description: |-
-        * `DRAFT` - DRAFT
-        * `PUBLISHED` - PUBLISHED
-        * `SOLD_OUT` - SOLD_OUT
-        * `CANCELLED` - CANCELLED
     HealthCheckResponse:
       type: object
       properties:
@@ -622,6 +923,91 @@ components:
       required:
       - password
       - username
+    OrderResponse:
+      type: object
+      description: Serialized ticket order and verifiable QR ticket code.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        reservation_id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_id:
+          type: string
+          format: uuid
+          readOnly: true
+        seat_id:
+          type: string
+          format: uuid
+          readOnly: true
+        user_id:
+          type: integer
+          readOnly: true
+        amount_cents:
+          type: integer
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        provider:
+          allOf:
+          - $ref: '#/components/schemas/PaymentProviderEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        transaction_id:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        ticket_code:
+          type:
+          - string
+          - 'null'
+          readOnly: true
+        idempotency_key:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_cents
+      - created_at
+      - currency
+      - event_id
+      - id
+      - idempotency_key
+      - provider
+      - reservation_id
+      - seat_id
+      - status
+      - ticket_code
+      - transaction_id
+      - updated_at
+      - user_id
+    OrderStatusEnum:
+      enum:
+      - PENDING
+      - PAID
+      - FAILED
+      - REFUNDED
+      type: string
+      description: |-
+        * `PENDING` - PENDING
+        * `PAID` - PAID
+        * `FAILED` - FAILED
+        * `REFUNDED` - REFUNDED
     PaginatedEventList:
       type: object
       description: Paginated response wrapper for event listings.
@@ -651,6 +1037,16 @@ components:
       - next
       - previous
       - results
+    PaymentProviderEnum:
+      enum:
+      - modern_card
+      - wallet
+      - legacy_bank
+      type: string
+      description: |-
+        * `modern_card` - modern_card
+        * `wallet` - wallet
+        * `legacy_bank` - legacy_bank
     RegisterRequestRequest:
       type: object
       description: Inbound payload for public account registration (CUSTOMER or ORGANIZER
@@ -707,7 +1103,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/ReservationResponseStatusEnum'
+          - $ref: '#/components/schemas/ReservationStatusEnum'
           readOnly: true
         expires_at:
           type: string
@@ -725,7 +1121,7 @@ components:
       - seat_id
       - status
       - user_id
-    ReservationResponseStatusEnum:
+    ReservationStatusEnum:
       enum:
       - ACTIVE
       - CONFIRMED
@@ -765,7 +1161,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/SeatItemStatusEnum'
+          - $ref: '#/components/schemas/SeatStatusEnum'
           readOnly: true
       required:
       - code
@@ -776,7 +1172,7 @@ components:
       - row
       - section
       - status
-    SeatItemStatusEnum:
+    SeatStatusEnum:
       enum:
       - AVAILABLE
       - HELD

@@ -47,6 +47,16 @@ class Reservation:
         """Return True if the reservation hold deadline has passed."""
         return now > self.expires_at
 
+    def confirm(self) -> None:
+        """Transition an active reservation to CONFIRMED upon successful checkout."""
+        if self.status == ReservationStatus.EXPIRED:
+            raise ReservationExpiredError("Cannot confirm an expired reservation.")
+        if self.status != ReservationStatus.ACTIVE:
+            raise InvalidSeatTransitionError(
+                f"Cannot confirm reservation in '{self.status}' status."
+            )
+        self.status = ReservationStatus.CONFIRMED
+
     def expire(self) -> None:
         """Transition an active reservation to EXPIRED."""
         if self.status != ReservationStatus.ACTIVE:

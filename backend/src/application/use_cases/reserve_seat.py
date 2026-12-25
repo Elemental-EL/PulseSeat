@@ -10,6 +10,7 @@ from src.domain.entities.reservation import Reservation, ReservationStatus
 from src.domain.events import SeatHeldEvent
 from src.domain.exceptions import (
     EntityNotFoundError,
+    ReservationLimitExceededError,
     SeatAlreadyLockedError,
     ValidationError,
 )
@@ -37,6 +38,7 @@ class ReserveSeatUseCase:
         clock: Clock,
         event_bus: EventBus,
         lock_ttl_seconds: int = 10,
+        max_active_holds_per_event: int = 4,
     ) -> None:
         self._event_repository = event_repository
         self._seat_repository = seat_repository
@@ -45,6 +47,7 @@ class ReserveSeatUseCase:
         self._clock = clock
         self._event_bus = event_bus
         self._lock_ttl_seconds = lock_ttl_seconds
+        self._max_active_holds_per_event = max_active_holds_per_event
 
     def execute(self, command: ReserveSeatInputDTO) -> ReservationDTO:
         """Acquire exclusive lock, reclaim expired hold if needed, hold seat, and emit event."""
@@ -82,6 +85,15 @@ class ReserveSeatUseCase:
                 if seat.status == SeatStatus.HELD.value:
                     seat.release()
                     self._seat_repository.save(seat)
+
+            active_count = self._reservation_repository.count_active_by_user_for_event(
+                command.user_id, event.id, now
+            )
+            if active_count >= self._max_active_holds_per_event:
+                raise ReservationLimitExceededError(
+                    f"Maximum of {self._max_active_holds_per_event} active seat reservations "
+                    "per event exceeded."
+                )
 
             seat.hold()
             expires_at = now + timedelta(seconds=command.hold_ttl_seconds)

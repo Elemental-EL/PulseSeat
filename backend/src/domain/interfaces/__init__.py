@@ -5,9 +5,12 @@ from __future__ import annotations
 from src.domain.interfaces.clock import Clock
 from src.domain.interfaces.event_bus import EventBus, EventHandler
 from src.domain.interfaces.lock_manager import LockManager
-from src.domain.interfaces.payment_gateway import PaymentGateway, PaymentReceipt
+from src.domain.interfaces.payment_gateway import PaymentGateway, PaymentGatewayResolver
 from src.domain.interfaces.repositories import (
+    AuditWriter,
     EventRepository,
+    IdempotencyRecord,
+    IdempotencyStore,
     OrderRepository,
     ReservationRepository,
     SeatAvailabilityCounts,
@@ -15,14 +18,17 @@ from src.domain.interfaces.repositories import (
 )
 
 __all__ = [
+    "AuditWriter",
     "Clock",
     "EventBus",
     "EventHandler",
     "EventRepository",
+    "IdempotencyRecord",
+    "IdempotencyStore",
     "LockManager",
     "OrderRepository",
     "PaymentGateway",
-    "PaymentReceipt",
+    "PaymentGatewayResolver",
     "ReservationRepository",
     "SeatAvailabilityCounts",
     "SeatRepository",

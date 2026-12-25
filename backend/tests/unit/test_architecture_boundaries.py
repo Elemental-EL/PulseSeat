@@ -24,6 +24,7 @@ FORBIDDEN_FRAMEWORK_ROOTS: frozenset[str] = frozenset(
         "psycopg",
         "psycopg2",
         "drf_spectacular",
+        "prometheus_client",
         "structlog",
     }
 )
@@ -142,6 +143,7 @@ def test_application_layer_depends_only_on_domain_and_stdlib() -> None:
         ("import celery\n", "celery"),
         ("from redis.asyncio import Redis\n", "redis.asyncio"),
         ("import psycopg.rows\n", "psycopg.rows"),
+        ("from prometheus_client import Counter\n", "prometheus_client"),
         (
             "from src.infrastructure.persistence.models import TimeStampedModel\n",
             "src.infrastructure",
