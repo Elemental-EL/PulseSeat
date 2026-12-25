@@ -10,6 +10,8 @@ from django.contrib.auth.admin import UserAdmin
 from src.infrastructure.persistence.models import (
     AuditLogModel,
     EventModel,
+    IdempotencyKeyModel,
+    OrderModel,
     ReservationModel,
     SeatModel,
     User,
@@ -20,12 +22,16 @@ if TYPE_CHECKING:
     _EventModelAdmin = admin.ModelAdmin[EventModel]
     _SeatModelAdmin = admin.ModelAdmin[SeatModel]
     _ReservationModelAdmin = admin.ModelAdmin[ReservationModel]
+    _OrderModelAdmin = admin.ModelAdmin[OrderModel]
+    _IdempotencyKeyModelAdmin = admin.ModelAdmin[IdempotencyKeyModel]
     _AuditLogModelAdmin = admin.ModelAdmin[AuditLogModel]
 else:
     _UserModelAdmin = UserAdmin
     _EventModelAdmin = admin.ModelAdmin
     _SeatModelAdmin = admin.ModelAdmin
     _ReservationModelAdmin = admin.ModelAdmin
+    _OrderModelAdmin = admin.ModelAdmin
+    _IdempotencyKeyModelAdmin = admin.ModelAdmin
     _AuditLogModelAdmin = admin.ModelAdmin
 
 
@@ -52,6 +58,17 @@ class SeatAdmin(_SeatModelAdmin):
 class ReservationAdmin(_ReservationModelAdmin):
     list_display = ("id", "event", "seat", "user", "status", "expires_at")
     list_filter = ("status",)
+
+
+@admin.register(OrderModel)
+class OrderAdmin(_OrderModelAdmin):
+    list_display = ("id", "event", "seat", "user", "status", "provider", "amount_cents")
+    list_filter = ("status", "provider")
+
+
+@admin.register(IdempotencyKeyModel)
+class IdempotencyKeyAdmin(_IdempotencyKeyModelAdmin):
+    list_display = ("user", "key", "order", "created_at")
 
 
 @admin.register(AuditLogModel)

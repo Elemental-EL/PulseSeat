@@ -37,6 +37,12 @@ class InvalidSeatTransitionError(DomainError):
     code = "INVALID_SEAT_TRANSITION"
 
 
+class InvalidOrderTransitionError(DomainError):
+    """Raised when attempting an illegal transition on an order lifecycle."""
+
+    code = "INVALID_ORDER_TRANSITION"
+
+
 class SeatAlreadyLockedError(DomainError):
     """Raised when a distributed seat lock cannot be acquired due to active contention."""
 
@@ -53,3 +59,21 @@ class ReservationExpiredError(DomainError):
     """Raised when attempting an operation against an expired temporary seat hold."""
 
     code = "RESERVATION_EXPIRED"
+
+
+class ReservationLimitExceededError(DomainError):
+    """Raised when a user exceeds the allowed active seat holds per event."""
+
+    code = "RESERVATION_LIMIT_EXCEEDED"
+
+
+class PaymentFailedError(DomainError):
+    """Raised when a payment gateway declines or fails to process a charge or refund."""
+
+    code = "PAYMENT_FAILED"
+
+
+class IdempotencyConflictError(DomainError):
+    """Raised when an Idempotency-Key is reused with a different request payload."""
+
+    code = "IDEMPOTENCY_CONFLICT"

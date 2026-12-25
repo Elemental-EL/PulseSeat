@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from django.urls import URLPattern, path
 
+from src.presentation.api.v1.analytics import OrganizerEventAnalyticsAPIView
 from src.presentation.api.v1.auth import (
     CurrentUserAPIView,
     LoginAPIView,
@@ -16,6 +17,12 @@ from src.presentation.api.v1.events import (
     EventSeatMapAPIView,
 )
 from src.presentation.api.v1.health import HealthCheckAPIView
+from src.presentation.api.v1.orders import (
+    CheckoutAPIView,
+    MyOrdersAPIView,
+    OrderDetailAPIView,
+    OrderRefundAPIView,
+)
 from src.presentation.api.v1.reservations import (
     EventReservationCreateAPIView,
     MyReservationsAPIView,
@@ -46,5 +53,16 @@ urlpatterns: list[URLPattern] = [
         "reservations/<uuid:reservation_id>/",
         ReservationCancelAPIView.as_view(),
         name="reservations-cancel",
+    ),
+    # Checkout & Orders
+    path("checkout/", CheckoutAPIView.as_view(), name="checkout-create"),
+    path("orders/me/", MyOrdersAPIView.as_view(), name="orders-me"),
+    path("orders/<uuid:order_id>/", OrderDetailAPIView.as_view(), name="orders-detail"),
+    path("orders/<uuid:order_id>/refund/", OrderRefundAPIView.as_view(), name="orders-refund"),
+    # Organizer Analytics
+    path(
+        "organizer/events/<uuid:event_id>/analytics/",
+        OrganizerEventAnalyticsAPIView.as_view(),
+        name="organizer-event-analytics",
     ),
 ]

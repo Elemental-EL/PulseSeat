@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,15 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.test")
+
+
+@pytest.fixture(autouse=True)
+def _reset_shared_in_memory_state() -> Iterator[None]:
+    from src.composition.container import reset_in_memory_locks
+
+    reset_in_memory_locks()
+    yield
+    reset_in_memory_locks()
 
 
 @pytest.fixture

@@ -140,6 +140,23 @@ class FakeReservationRepository(ReservationRepository):
         ]
         return deepcopy(active[0]) if active else None
 
+    def count_active_by_user_for_event(self, user_id: int, event_id: UUID, now: datetime) -> int:
+        return sum(
+            1
+            for r in self._items.values()
+            if r.user_id == user_id
+            and r.event_id == event_id
+            and r.status == ReservationStatus.ACTIVE
+            and not r.is_expired(now)
+        )
+
+    def list_expired_active(self, now: datetime, limit: int = 100) -> list[Reservation]:
+        return [
+            deepcopy(r)
+            for r in sorted(self._items.values(), key=lambda x: x.expires_at)
+            if r.status == ReservationStatus.ACTIVE and r.is_expired(now)
+        ][:limit]
+
     def save(self, reservation: Reservation) -> None:
         self._items[reservation.id] = deepcopy(reservation)
 

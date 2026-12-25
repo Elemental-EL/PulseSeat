@@ -1,4 +1,4 @@
-"""Django ORM persistence models for PulseSeat Sprint 1."""
+"""Django ORM persistence models for PulseSeat Sprints 1 & 2."""
 
 from __future__ import annotations
 
@@ -119,6 +119,74 @@ class ReservationModel(TimeStampedModel):
         indexes = [
             models.Index(fields=["seat", "status"], name="idx_res_seat_status"),
             models.Index(fields=["user", "-created_at"], name="idx_res_user_created"),
+        ]
+
+
+class OrderModel(TimeStampedModel):
+    """Persistent ticket purchase order linked to reservation, seat, and idempotency key."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    reservation = models.ForeignKey(
+        ReservationModel,
+        on_delete=models.PROTECT,
+        related_name="orders",
+    )
+    event = models.ForeignKey(
+        EventModel,
+        on_delete=models.PROTECT,
+        related_name="orders",
+    )
+    seat = models.ForeignKey(
+        SeatModel,
+        on_delete=models.PROTECT,
+        related_name="orders",
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="orders",
+    )
+    amount_cents = models.PositiveBigIntegerField()
+    currency = models.CharField(max_length=3, default="USD")
+    provider = models.CharField(max_length=32)
+    status = models.CharField(max_length=16, db_index=True)
+    transaction_id = models.CharField(max_length=128, null=True, blank=True)
+    ticket_code = models.CharField(max_length=128, null=True, blank=True, unique=True)
+    idempotency_key = models.CharField(max_length=128, db_index=True)
+
+    class Meta:
+        db_table = "persistence_order"
+        indexes = [
+            models.Index(fields=["user", "-created_at"], name="idx_order_user_created"),
+            models.Index(fields=["event", "status"], name="idx_order_event_status"),
+        ]
+
+
+class IdempotencyKeyModel(models.Model):
+    """Relational idempotency key registry scoped per user."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="idempotency_keys",
+    )
+    key = models.CharField(max_length=128)
+    request_fingerprint = models.CharField(max_length=64)
+    order = models.ForeignKey(
+        OrderModel,
+        on_delete=models.CASCADE,
+        related_name="idempotency_records",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "persistence_idempotency_key"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "key"],
+                name="uq_idempotency_user_key",
+            ),
         ]
 
 

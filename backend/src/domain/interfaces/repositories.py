@@ -1,10 +1,11 @@
-"""ISP-compliant abstract repository ports for domain aggregates."""
+"""ISP-compliant abstract repository, idempotency, and audit ports."""
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from src.domain.entities.event import Event
@@ -19,6 +20,17 @@ class SeatAvailabilityCounts:
 
     total_seats: int
     available_seats: int
+
+
+@dataclass(frozen=True, slots=True)
+class IdempotencyRecord:
+    """Persisted idempotency record mapping (user_id, key) to payload hash and order ID."""
+
+    key: str
+    user_id: int
+    request_fingerprint: str
+    order_id: UUID
+    created_at: datetime
 
 
 class EventRepository(ABC):
@@ -79,17 +91,64 @@ class ReservationRepository(ABC):
         """Return the currently active reservation for a seat, if any."""
 
     @abstractmethod
+    def count_active_by_user_for_event(self, user_id: int, event_id: UUID, now: datetime) -> int:
+        """Count non-expired ACTIVE reservations held by a user for a given event."""
+
+    @abstractmethod
+    def list_expired_active(self, now: datetime, limit: int = 100) -> list[Reservation]:
+        """List overdue ACTIVE reservations eligible for background reclamation."""
+
+    @abstractmethod
     def save(self, reservation: Reservation) -> None:
         """Persist a new or updated reservation hold."""
 
 
 class OrderRepository(ABC):
-    """Persistence port for finalized Order records (Sprint 2 stub)."""
+    """Persistence port for ticket purchase Orders."""
 
     @abstractmethod
     def get_by_id(self, order_id: UUID) -> Order | None:
-        """Fetch an order by identifier."""
+        """Fetch an order by primary identifier."""
+
+    @abstractmethod
+    def get_by_idempotency_key(self, idempotency_key: str, user_id: int) -> Order | None:
+        """Fetch an order previously created under (user_id, idempotency_key)."""
+
+    @abstractmethod
+    def list_by_user(self, user_id: int) -> Sequence[Order]:
+        """List all orders belonging to a user ordered newest first."""
+
+    @abstractmethod
+    def list_by_event(self, event_id: UUID) -> Sequence[Order]:
+        """List all orders associated with an event."""
 
     @abstractmethod
     def save(self, order: Order) -> None:
-        """Persist a confirmed order."""
+        """Persist a new or updated order record."""
+
+
+class IdempotencyStore(ABC):
+    """Persistence port for request idempotency records."""
+
+    @abstractmethod
+    def get(self, key: str, user_id: int) -> IdempotencyRecord | None:
+        """Lookup an existing idempotency record scoped to (user_id, key)."""
+
+    @abstractmethod
+    def save(self, record: IdempotencyRecord) -> None:
+        """Persist a new idempotency record."""
+
+
+class AuditWriter(ABC):
+    """Append-only port for durable audit trail persistence."""
+
+    @abstractmethod
+    def record(
+        self,
+        event_type: str,
+        actor_id: int | None,
+        aggregate_id: str,
+        payload: dict[str, object],
+        created_at: datetime,
+    ) -> None:
+        """Write an immutable structured audit event entry."""

@@ -49,6 +49,7 @@ AUTH_USER_MODEL = "persistence.User"
 MIDDLEWARE: list[str] = [
     "django_prometheus.middleware.PrometheusBeforeMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "src.presentation.middleware.RequestContextAndSecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -148,6 +149,8 @@ SIMPLE_JWT: dict[str, Any] = {
 
 SEAT_HOLD_TTL_SECONDS: int = int(os.environ.get("SEAT_HOLD_TTL_SECONDS", "600"))
 SEAT_LOCK_TTL_SECONDS: int = int(os.environ.get("SEAT_LOCK_TTL_SECONDS", "10"))
+MAX_ACTIVE_HOLDS_PER_EVENT: int = int(os.environ.get("MAX_ACTIVE_HOLDS_PER_EVENT", "4"))
+SEAT_MAP_CACHE_TTL_SECONDS: int = int(os.environ.get("SEAT_MAP_CACHE_TTL_SECONDS", "30"))
 USE_IN_MEMORY_LOCKS: bool = os.environ.get("USE_IN_MEMORY_LOCKS", "false").lower() in {
     "1",
     "true",
@@ -160,9 +163,20 @@ SPECTACULAR_SETTINGS: dict[str, Any] = {
     "DESCRIPTION": (
         "High-concurrency flash-sale event ticketing and seat reservation REST contract."
     ),
-    "VERSION": "0.1.0",
+    "VERSION": "0.2.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "EventStatusEnum": "src.domain.entities.event.EventStatus",
+        "SeatStatusEnum": "src.domain.states.seat_state.SeatStatus",
+        "ReservationStatusEnum": "src.domain.entities.reservation.ReservationStatus",
+        "OrderStatusEnum": "src.domain.entities.order.OrderStatus",
+        "PaymentProviderEnum": [
+            ("modern_card", "modern_card"),
+            ("wallet", "wallet"),
+            ("legacy_bank", "legacy_bank"),
+        ],
+    },
 }
 
 CELERY_BROKER_URL: str = os.environ.get("CELERY_BROKER_URL", "redis://localhost:6379/1")
@@ -171,6 +185,13 @@ CELERY_ACCEPT_CONTENT: list[str] = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "UTC"
+CELERY_IMPORTS: tuple[str, ...] = ("src.infrastructure.messaging.tasks",)
+CELERY_BEAT_SCHEDULE: dict[str, dict[str, Any]] = {
+    "expire-stale-reservations-every-minute": {
+        "task": "src.infrastructure.messaging.tasks.expire_stale_reservations_task",
+        "schedule": 60.0,
+    },
+}
 
 PAYMENT_GATEWAY_PROVIDER: str = os.environ.get("PAYMENT_GATEWAY_PROVIDER", "modern_stripe")
 
